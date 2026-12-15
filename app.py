@@ -1,15 +1,124 @@
-"""EcoPred – interface em Streamlit. Rodar com: streamlit run app.py"""
+"""Economiq – interface em Streamlit. Rodar com: streamlit run app.py"""
+import base64
+import os
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
 import motor as m
 
-st.set_page_config(page_title="EcoPred", page_icon="⚡", layout="wide")
-st.markdown(
-    "<style>h1 span{color:#f5b301} h1{border-left:6px solid #f5b301;padding-left:12px}</style>",
-    unsafe_allow_html=True,
-)
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+
+def _b64(nome):
+    """Lê uma imagem da pasta do app e devolve em base64 (para usar no HTML)."""
+    try:
+        with open(os.path.join(AQUI, nome), "rb") as f:
+            return base64.b64encode(f.read()).decode()
+    except OSError:
+        return ""
+
+
+try:
+    from PIL import Image
+    ICONE = Image.open(os.path.join(AQUI, "favicon.png"))
+except Exception:
+    ICONE = "⚡"
+
+st.set_page_config(page_title="Economiq", page_icon=ICONE, layout="wide")
+
+# ------------------------------------------------------------------ ESTILO
+CSS = """
+<style>
+:root{--ac:#0b6b35;--sv:#15803d;--hi:#8fe32a;--br:#d3e3d8;--ok:#e3f4e8;--mu:#4a6355;--tx:#0d2518}
+.block-container{padding-top:1.2rem;padding-bottom:2rem;max-width:1700px;padding-left:3rem;padding-right:3rem}
+header[data-testid="stHeader"]{background:transparent}
+
+/* Cabeçalho da marca */
+.eq-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:20px 22px;border-radius:20px;color:#fff;margin-bottom:18px;
+  background:linear-gradient(135deg,#032012 0%,#0a4f27 55%,#11743a 100%);
+  box-shadow:0 8px 24px rgba(6,40,20,.18)}
+.eq-hero::before{content:"";position:absolute;right:-80px;top:-100px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(143,227,42,.35),rgba(143,227,42,0) 65%);pointer-events:none}
+.eq-logo{flex:none;width:64px;height:64px;border-radius:18px;background:#f7f7f7;display:grid;place-items:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.28);position:relative}
+.eq-logo img{width:46px;height:46px;display:block}
+.eq-brand{position:relative;flex:1;min-width:220px}
+.eq-title{font-size:2.1rem;font-weight:800;line-height:1.1;letter-spacing:-.03em;color:#fff;margin:0}
+.eq-title span{color:var(--hi)}
+.eq-line{margin:4px 0 0;font-size:.95rem;color:rgba(255,255,255,.9)}
+.eq-chip{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:99px;font-size:.82rem;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff}
+
+/* Abas em pílula */
+.stTabs [data-baseweb="tab-list"]{gap:8px;border-bottom:0;overflow-x:auto;padding-bottom:6px}
+.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"]{display:none}
+.stTabs button[data-baseweb="tab"]{background:#fff;border:1px solid var(--br);border-radius:99px;
+  padding:8px 18px;height:auto;min-height:44px;transition:border-color .15s,background .15s}
+.stTabs button[data-baseweb="tab"]:hover{border-color:var(--ac)}
+.stTabs button[data-baseweb="tab"][aria-selected="true"]{background:var(--ac);border-color:var(--ac);
+  box-shadow:0 4px 12px rgba(11,107,53,.3)}
+.stTabs button[data-baseweb="tab"][aria-selected="true"] *{color:#fff!important;font-weight:700}
+
+/* Cartões de métricas */
+[data-testid="stMetric"]{background:#fff;border:1px solid var(--br);border-top:4px solid var(--hi);
+  border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px rgba(6,40,20,.06),0 8px 22px rgba(6,40,20,.07)}
+[data-testid="stMetricValue"]{color:var(--ac);font-weight:800;letter-spacing:-.02em}
+[data-testid="stMetricLabel"] p{color:var(--mu);font-weight:600}
+
+/* Títulos de seção com detalhe verde */
+.stMarkdown h2,.stMarkdown h3{letter-spacing:-.01em}
+.stMarkdown h3::before{content:"";display:inline-block;width:5px;height:1em;border-radius:3px;margin-right:8px;
+  vertical-align:-.12em;background:linear-gradient(var(--hi),var(--sv))}
+
+/* Alertas */
+[data-testid="stAlert"]{border-radius:14px}
+
+/* Tabelas, botões, barra lateral */
+[data-testid="stDataFrame"],[data-testid="stDataEditor"]{border-radius:14px;overflow:hidden;border:1px solid var(--br)}
+.stButton>button{border-radius:12px;min-height:44px;font-weight:600;border:1px solid var(--br)}
+.stButton>button:hover{border-color:var(--ac);color:var(--ac)}
+[data-testid="stSidebar"]{border-right:1px solid var(--br)}
+:focus-visible{outline:3px solid var(--hi)!important;outline-offset:2px}
+
+/* Gráficos em cartão */
+div[data-testid="stVegaLiteChart"],div[data-testid="stArrowVegaLiteChart"],div[data-testid="stAltairChart"]{
+  background:#fff;border:1px solid var(--br);border-radius:16px;padding:14px;
+  box-shadow:0 1px 2px rgba(6,40,20,.06),0 8px 22px rgba(6,40,20,.07)}
+
+/* Barra lateral da marca */
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#032012 0%,#0a4f27 100%);border-right:0}
+[data-testid="stSidebar"] :is(p,span,h1,h2,h3,h4,label,li,div){color:#fff}
+[data-testid="stSidebar"] .stButton>button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.4);width:100%}
+[data-testid="stSidebar"] .stButton>button:hover{background:rgba(255,255,255,.22);color:#fff;border-color:#fff}
+.sb-brand{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+.sb-brand .eq-logo{width:52px;height:52px;border-radius:15px}
+.sb-brand .eq-logo img{width:38px;height:38px}
+.sb-name{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.sb-name span{color:var(--hi)!important}
+.sb-sub{font-size:.8rem;opacity:.85}
+.sb-h{font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin:20px 0 8px;opacity:.8}
+.sb-ods{display:flex;flex-direction:column;gap:6px}
+.sb-ods span{padding:6px 12px;border-radius:12px;font-size:.8rem;color:#1a1a1a!important}
+.sb-ods span b,.sb-ods span *{color:#1a1a1a!important}
+.sb-steps{margin:0;padding-left:1.1rem;font-size:.86rem;line-height:1.6}
+
+/* Rodapé */
+.eq-foot{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px;padding:18px 22px;border-radius:16px;
+  background:#fff;border:1px solid var(--br);border-left:5px solid var(--hi);font-size:.85rem;color:var(--mu);line-height:1.5}
+.eq-foot b{display:block;color:var(--ac);font-size:.9rem;margin-bottom:2px}
+@media(max-width:700px){.eq-foot{grid-template-columns:1fr}.block-container{padding-left:1rem;padding-right:1rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+
+def info(msg):
+    """Caixa informativa verde (combina com a paleta)."""
+    st.success(msg, icon="💡")
 
 if "dados" not in st.session_state:
     st.session_state.dados = m.carregar()
@@ -36,9 +145,16 @@ def limpar(df, campos, numericos):
     return out
 
 
-st.markdown(f"# Eco<span>Pred</span>", unsafe_allow_html=True)
 est = D["estab"]
-st.caption(f"{est['nome']} · {est['tipo']} · {est['area']} m²")
+_logo = _b64("logo.png")
+_img = f'<img src="data:image/png;base64,{_logo}" alt="">' if _logo else "⚡"
+st.markdown(
+    f'<div class="eq-hero"><div class="eq-logo">{_img}</div>'
+    '<div class="eq-brand"><div class="eq-title" role="heading" aria-level="1">Econo<span>miq</span></div>'
+    '<p class="eq-line">Diagnóstico e otimização energética para pequenos negócios</p>'
+    f'<span class="eq-chip">{est["nome"]} · {est["tipo"]} · {est["area"]} m²</span></div></div>',
+    unsafe_allow_html=True,
+)
 st.caption("Valores são estimativas baseadas nos dados informados, não medições. Nenhum dado pessoal da fatura é pedido ou guardado.")
 
 abas = st.tabs(["Visão geral", "Meus equipamentos", "Histórico e contas", "Diagnóstico", "Simulador", "Assistente"])
@@ -46,7 +162,7 @@ abas = st.tabs(["Visão geral", "Meus equipamentos", "Histórico e contas", "Dia
 # ---------------------------------------------------------------- VISÃO GERAL
 with abas[0]:
     if not D["equip"] or not D["contas"]:
-        st.info("Cadastre equipamentos e contas para ver o painel.")
+        info("Cadastre equipamentos e contas para ver o painel.")
     else:
         c = D["contas"][-1]
         T = m.total_est(D["equip"])
@@ -65,7 +181,7 @@ with abas[0]:
         st.subheader("Participação no consumo estimado")
         df = pd.DataFrame([{"Equipamento": e["nome"], "kWh": m.kwh_eq(e), "%": m.kwh_eq(e) / T * 100} for e in D["equip"]])
         st.altair_chart(
-            alt.Chart(df).mark_bar(color="#f5b301").encode(
+            alt.Chart(df).mark_bar(color="#15803d", cornerRadiusEnd=5).encode(
                 x=alt.X("kWh:Q", title="kWh/mês"), y=alt.Y("Equipamento:N", sort="-x", title=None),
                 tooltip=["Equipamento", alt.Tooltip("kWh:Q", format=".0f"), alt.Tooltip("%:Q", format=".0f")]),
             use_container_width=True)
@@ -118,10 +234,10 @@ with abas[2]:
         p = m.previsao(D["contas"])
         ordem = [c["m"] for c in D["contas"]] + (["Prev."] if p else [])
         base = alt.Chart(pd.DataFrame(D["contas"])).encode(x=alt.X("m:N", sort=ordem, title="Mês"), y=alt.Y("kwh:Q", title="kWh", scale=alt.Scale(zero=False)))
-        graf = base.mark_line(color="#1e3a8a", strokeWidth=3, point=True)
+        graf = base.mark_line(color="#0b6b35", strokeWidth=3, point=True)
         if p:
             pf = pd.DataFrame([{"m": "Prev.", "kwh": p["p"], "lo": p["lo"], "hi": p["hi"]}])
-            graf += alt.Chart(pf).mark_rule(color="#f5b301", strokeWidth=10, opacity=0.4).encode(
+            graf += alt.Chart(pf).mark_rule(color="#8fe32a", strokeWidth=10, opacity=0.5).encode(
                 x=alt.X("m:N", sort=ordem), y="lo:Q", y2="hi:Q")
             graf += alt.Chart(pf).mark_point(color="#b45309", size=120, filled=True).encode(x=alt.X("m:N", sort=ordem), y="kwh:Q")
         st.altair_chart(graf, use_container_width=True)
@@ -131,7 +247,7 @@ with abas[2]:
 # ---------------------------------------------------------------- DIAGNÓSTICO
 with abas[3]:
     if not D["equip"] or not D["contas"]:
-        st.info("Cadastre equipamentos e contas para ver o diagnóstico.")
+        info("Cadastre equipamentos e contas para ver o diagnóstico.")
     else:
         T, c = m.total_est(D["equip"]), D["contas"][-1]
         x, y, z = st.columns(3)
@@ -147,7 +263,7 @@ with abas[3]:
         ordem = st.selectbox("Ordenar por", ["Maior economia", "Menor investimento", "Menor tempo de retorno"])
         ops = pd.DataFrame(m.oportunidades(D["equip"], D["contas"]))
         if ops.empty:
-            st.info("Nenhuma ação encontrada para os tipos cadastrados.")
+            info("Nenhuma ação encontrada para os tipos cadastrados.")
         else:
             chave = {"Maior economia": ("Economia/mês (R$)", False), "Menor investimento": ("Investimento (R$)", True),
                      "Menor tempo de retorno": ("Retorno (meses)", True)}[ordem]
@@ -158,7 +274,7 @@ with abas[3]:
 # ---------------------------------------------------------------- SIMULADOR
 with abas[4]:
     if not D["equip"]:
-        st.info("Cadastre equipamentos para simular.")
+        info("Cadastre equipamentos para simular.")
     else:
         nomes = [e["nome"] for e in D["equip"]]
         esc = st.selectbox("Equipamento", nomes)
@@ -185,11 +301,33 @@ with abas[5]:
     st.subheader("Assistente energético")
     st.caption("Responde só com os números calculados pelo sistema. Quando falta informação, diz que não sabe.")
     q = st.radio("Pergunte:", m.PERGUNTAS)
-    st.info(m.responder(q, D["equip"], D["contas"]))
+    info(m.responder(q, D["equip"], D["contas"]))
 
 with st.sidebar:
-    st.header("Dados")
+    st.markdown(
+        f'<div class="sb-brand"><div class="eq-logo">{_img}</div>'
+        '<div><div class="sb-name">Econo<span>miq</span></div><div class="sb-sub">Diagnóstico energético</div></div></div>'
+        '<p class="sb-h">Como usar</p>'
+        '<ol class="sb-steps"><li>Cadastre seus equipamentos</li><li>Informe de 4 a 6 contas de luz</li>'
+        '<li>Veja o diagnóstico e os alertas</li><li>Simule mudanças e escolha por onde começar</li></ol>'
+        '<p class="sb-h">Objetivos atendidos</p>'
+        '<div class="sb-ods"><span><b>ODS 7</b> Energia limpa e acessível</span>'
+        '<span><b>ODS 9</b> Inovação e infraestrutura</span>'
+        '<span><b>ODS 11</b> Cidades sustentáveis</span></div>'
+        '<p class="sb-h">Dados</p>',
+        unsafe_allow_html=True,
+    )
     st.caption("Ficam salvos neste computador, no arquivo dados.json.")
     if st.button("Restaurar dados de exemplo"):
         st.session_state.dados = m.restaurar()
         st.rerun()
+
+# ---------------------------------------------------------------- RODAPÉ
+st.markdown(
+    '<div class="eq-foot">'
+    '<div><b>Privacidade (LGPD)</b>Pedimos só kWh e valor pago, nunca nome, endereço ou CPF/CNPJ. '
+    'Os dados ficam no seu computador.</div>'
+    '<div><b>Transparência</b>Projeto desenvolvido com apoio de ferramentas de IA (Claude, da Anthropic), '
+    'uso declarado conforme o edital do hackathon.</div></div>',
+    unsafe_allow_html=True,
+)

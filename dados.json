@@ -1,0 +1,97 @@
+{
+  "estab": {
+    "nome": "Padaria Exemplo – Parnamirim",
+    "tipo": "Padaria",
+    "area": 80
+  },
+  "equip": [
+    {
+      "nome": "Forno elétrico",
+      "w": 30000.0,
+      "q": 1,
+      "h": 6.0,
+      "d": 26,
+      "tipo": "forno"
+    },
+    {
+      "nome": "Ar-condicionado",
+      "w": 1200.0,
+      "q": 1,
+      "h": 8.0,
+      "d": 26,
+      "tipo": "ac"
+    },
+    {
+      "nome": "Refrigerador vitrine",
+      "w": 250.0,
+      "q": 2,
+      "h": 10.0,
+      "d": 30,
+      "tipo": "refrig"
+    },
+    {
+      "nome": "Freezer",
+      "w": 200.0,
+      "q": 1,
+      "h": 12.0,
+      "d": 30,
+      "tipo": "refrig"
+    },
+    {
+      "nome": "Lâmpadas fluorescentes",
+      "w": 40.0,
+      "q": 20,
+      "h": 10.0,
+      "d": 26,
+      "tipo": "led"
+    },
+    {
+      "nome": "Computador e caixa",
+      "w": 150.0,
+      "q": 2,
+      "h": 10.0,
+      "d": 26,
+      "tipo": "outro"
+    },
+    {
+      "nome": "Batedeira",
+      "w": 500.0,
+      "q": 1,
+      "h": 3.0,
+      "d": 26,
+      "tipo": "outro"
+    }
+  ],
+  "contas": [
+    {
+      "m": "Jul",
+      "kwh": 1010.0,
+      "v": 960.0
+    },
+    {
+      "m": "Ago",
+      "kwh": 1040.0,
+      "v": 995.0
+    },
+    {
+      "m": "Set",
+      "kwh": 1080.0,
+      "v": 1040.0
+    },
+    {
+      "m": "Out",
+      "kwh": 1100.0,
+      "v": 1075.0
+    },
+    {
+      "m": "Nov",
+      "kwh": 1150.0,
+      "v": 1130.0
+    },
+    {
+      "m": "Dez",
+      "kwh": 1290.0,
+      "v": 1285.0
+    }
+  ]
+}
