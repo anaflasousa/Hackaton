@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>EcoPred – Diagnóstico energético</title>
+<meta name="claude:search" content="Aplicativo web de diagnóstico e otimização energética para pequenos comércios. A pessoa cadastra equipamentos e contas de luz, vê consumo estimado, alertas com grau de confiança, ranking de economia e um simulador de cenários. Visual limpo em verde, com dados de exemplo de uma padaria.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<h1>Eco<span>Pred</span></h1>
+<p class="sub" id="est"></p>
+</header>
+<nav role="tablist" aria-label="Áreas do aplicativo" id="nav"></nav>
+<main>
+<section id="t-geral" role="tabpanel"></section>
+<section id="t-equip" role="tabpanel" hidden></section>
+<section id="t-hist" role="tabpanel" hidden></section>
+<section id="t-diag" role="tabpanel" hidden></section>
+<section id="t-sim" role="tabpanel" hidden></section>
+<p class="note">Valores são estimativas baseadas nos dados informados, não medições. Dados de exemplo (padaria fictícia). Nenhum dado sai do seu navegador.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
