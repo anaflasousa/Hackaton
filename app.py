@@ -22,7 +22,7 @@ def _b64(nome):
 
 try:
     from PIL import Image
-    ICONE = Image.open(os.path.join(AQUI, "favicon.png"))
+    ICONE = Image.open(os.path.join(AQUI, "img/logo.png"))
 except Exception:
     ICONE = "⚡"
 
@@ -146,7 +146,7 @@ def limpar(df, campos, numericos):
 
 
 est = D["estab"]
-_logo = _b64("logo.png")
+_logo = _b64("img/logo.png")
 _img = f'<img src="data:image/png;base64,{_logo}" alt="">' if _logo else "⚡"
 st.markdown(
     f'<div class="eq-hero"><div class="eq-logo">{_img}</div>'
