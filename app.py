@@ -22,7 +22,7 @@ def _b64(nome):
 
 try:
     from PIL import Image
-    ICONE = Image.open(os.path.join(AQUI, "img/logo.png"))
+    ICONE = Image.open(os.path.join(AQUI, "img", "logo.png"))
 except Exception:
     ICONE = "⚡"
 
@@ -288,8 +288,8 @@ with abas[4]:
         a, b = st.columns(2)
         a.metric("Cenário atual", K(s["k0"]), R(s["custo0"]) + "/mês", delta_color="off")
         b.metric("Cenário hipotético", K(s["k1"]), R(s["custo1"]) + "/mês", delta_color="off")
-        rotulo = "Economia" if s["eco"] >= 0 else "Aumento"
-        st.success(f"{rotulo} estimado de {R(abs(s['eco']))}/mês ({K(abs(s['dk']))}).") if s["eco"] >= 0 else st.warning(f"{rotulo} estimado de {R(abs(s['eco']))}/mês ({K(abs(s['dk']))}).")
+        rotulo = "Economia estimada" if s["eco"] >= 0 else "Aumento estimado"
+        st.success(f"{rotulo} de {R(abs(s['eco']))}/mês ({K(abs(s['dk']))}).") if s["eco"] >= 0 else st.warning(f"{rotulo} de {R(abs(s['eco']))}/mês ({K(abs(s['dk']))}).")
         if s["ret"]:
             st.write(f"Retorno do investimento em cerca de **{s['ret']:.1f} meses**.")
         elif s["dk"] > 0:
