@@ -5,7 +5,7 @@ import os
 import altair as alt
 import pandas as pd
 import streamlit as st
-
+from assistente_ia import reescrever, ia_disponivel
 import motor as m
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -297,37 +297,31 @@ with abas[4]:
         st.caption(f"Usa a tarifa efetiva de {R(t)}/kWh e o consumo por potência nominal × tempo.")
 
 # ---------------------------------------------------------------- ASSISTENTE
+# ---------------------------------------------------------------- ASSISTENTE
 with abas[5]:
     st.subheader("Assistente energético")
     st.caption("Responde só com os números calculados pelo sistema. Quando falta informação, diz que não sabe.")
     q = st.radio("Pergunte:", m.PERGUNTAS)
-    info(m.responder(q, D["equip"], D["contas"]))
+    base = m.responder(q, D["equip"], D["contas"])
 
-with st.sidebar:
-    st.markdown(
-        f'<div class="sb-brand"><div class="eq-logo">{_img}</div>'
-        '<div><div class="sb-name">Econo<span>miq</span></div><div class="sb-sub">Diagnóstico energético</div></div></div>'
-        '<p class="sb-h">Como usar</p>'
-        '<ol class="sb-steps"><li>Cadastre seus equipamentos</li><li>Informe de 4 a 6 contas de luz</li>'
-        '<li>Veja o diagnóstico e os alertas</li><li>Simule mudanças e escolha por onde começar</li></ol>'
-        '<p class="sb-h">Objetivos atendidos</p>'
-        '<div class="sb-ods"><span><b>ODS 7</b> Energia limpa e acessível</span>'
-        '<span><b>ODS 9</b> Inovação e infraestrutura</span>'
-        '<span><b>ODS 11</b> Cidades sustentáveis</span></div>'
-        '<p class="sb-h">Dados</p>',
-        unsafe_allow_html=True,
+    @st.cache_data(show_spinner="Reescrevendo com IA...")
+    def _ia(p, b):
+        return reescrever(p, b)
+
+    usar = st.toggle(
+        "Explicar com IA",
+        disabled=not ia_disponivel(),
+        help="Envia só a pergunta e a resposta calculada (sem nome, contas ou arquivos) à API do Google Gemini.",
     )
-    st.caption("Ficam salvos neste computador, no arquivo dados.json.")
-    if st.button("Restaurar dados de exemplo"):
-        st.session_state.dados = m.restaurar()
-        st.rerun()
-
-# ---------------------------------------------------------------- RODAPÉ
-st.markdown(
-    '<div class="eq-foot">'
-    '<div><b>Privacidade (LGPD)</b>Pedimos só kWh e valor pago, nunca nome, endereço ou CPF/CNPJ. '
-    'Os dados ficam no seu computador.</div>'
-    '<div><b>Transparência</b>Projeto desenvolvido com apoio de ferramentas de IA (Claude, da Anthropic), '
-    'uso declarado conforme o edital do hackathon.</div></div>',
-    unsafe_allow_html=True,
-)
+    if usar:
+        r = _ia(q, base)
+        info(r["texto"])
+        st.caption(
+            "Texto reescrito por IA. Números calculados pelo Economiq."
+            if r["origem"] == "ia"
+            else "IA indisponível. Mostrando a resposta calculada."
+        )
+        with st.expander("Ver resposta calculada (original)"):
+            st.write(base)
+    else:
+        info(base)

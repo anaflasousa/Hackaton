@@ -5,3 +5,5 @@ backgroundColor = "#f2f7f3"
 secondaryBackgroundColor = "#e6f1ea"
 textColor = "#0d2518"
 font = "sans serif"
+[server]
+runOnSave = true
