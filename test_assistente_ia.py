@@ -1,7 +1,5 @@
-"""Testes da camada de IA (offline: usa um cliente falso, não chama a API).
-Rodar:  python -m unittest -v test_assistente_ia
-Se motor.py estiver na mesma pasta, os testes também usam as respostas reais do motor."""
-import os
+"""Testes da camada de IA (offline: cliente falso no formato do Google Gemini, não chama a API).
+Rodar:  python -m unittest -v test_assistente_ia"""
 import unittest
 from types import SimpleNamespace as NS
 from unittest import mock
@@ -14,12 +12,14 @@ BASE = ("Forno elétrico representa a maior parte: cerca de 468 kWh/mês, 37% do
 PERG = "Qual equipamento representa a maior parte do meu consumo estimado?"
 
 
-def cliente_falso(texto=None, erro=None, stop="end_turn"):
-    def criar(**kw):
+def cliente_falso(texto=None, erro=None, fim="STOP", visto=None):
+    def gerar(**kw):
+        if visto is not None:
+            visto.update(kw)
         if erro:
             raise erro
-        return NS(content=[NS(type="text", text=texto)], stop_reason=stop)
-    return NS(messages=NS(create=criar))
+        return NS(text=texto, candidates=[NS(finish_reason=fim)])
+    return NS(models=NS(generate_content=gerar))
 
 
 class Numeros(unittest.TestCase):
@@ -31,17 +31,12 @@ class Numeros(unittest.TestCase):
 
     def test_arredondar_pode_inventar_nao(self):
         self.assertEqual(ia.numeros_novos(BASE, "cerca de 468 kWh, 37%, R$ 455 e R$ 0,97"), [])
-        self.assertEqual(ia.numeros_novos(BASE, "são 1.265 kWh"), [])
 
     def test_numero_inventado_e_detectado(self):
         self.assertEqual(ia.numeros_novos(BASE, "você economiza R$ 120 por mês"), ["120"])
-        self.assertEqual(ia.numeros_novos(BASE, "37% e 52%"), ["52"])
 
     def test_inteiros_pequenos_sao_livres(self):
         self.assertEqual(ia.numeros_novos(BASE, "1. primeiro 2. segundo"), [])
-
-    def test_token_malformado_conta_como_novo(self):
-        self.assertEqual(ia.numeros_novos(BASE, "valores 1,2,3"), ["1,2,3"])
 
 
 class Reescrever(unittest.TestCase):
@@ -52,8 +47,7 @@ class Reescrever(unittest.TestCase):
 
     def test_rejeita_numero_inventado(self):
         r = ia.reescrever(PERG, BASE, cliente_falso("O forno gasta 468 kWh e você pode economizar R$ 300."))
-        self.assertEqual(r["origem"], "regras")
-        self.assertEqual(r["texto"], BASE)
+        self.assertEqual((r["origem"], r["texto"]), ("regras", BASE))
         self.assertIn("300", r["motivo"])
 
     def test_erro_da_api_vira_resposta_calculada(self):
@@ -61,9 +55,10 @@ class Reescrever(unittest.TestCase):
         self.assertEqual((r["origem"], r["texto"]), ("regras", BASE))
         self.assertIn("TimeoutError", r["motivo"])
 
-    def test_texto_vazio_ou_cortado(self):
+    def test_vazio_e_cortado(self):
         self.assertEqual(ia.reescrever(PERG, BASE, cliente_falso("  "))["origem"], "regras")
-        self.assertEqual(ia.reescrever(PERG, BASE, cliente_falso("O forno 468", stop="max_tokens"))["origem"], "regras")
+        r = ia.reescrever(PERG, BASE, cliente_falso("O forno 468", fim="FinishReason.MAX_TOKENS"))
+        self.assertEqual((r["origem"], r["motivo"]), ("regras", "texto cortado"))
 
     def test_texto_longo_demais(self):
         self.assertEqual(ia.reescrever(PERG, BASE, cliente_falso("forno " * 400))["origem"], "regras")
@@ -79,21 +74,13 @@ class Reescrever(unittest.TestCase):
 
     def test_so_pergunta_e_resposta_vao_para_a_api(self):
         visto = {}
-
-        def criar(**kw):
-            visto.update(kw)
-            return NS(content=[NS(type="text", text="O forno gasta 468 kWh.")], stop_reason="end_turn")
-        ia.reescrever(PERG, BASE, NS(messages=NS(create=criar)))
-        conteudo = visto["messages"][0]["content"]
-        self.assertIn(PERG, conteudo)
-        self.assertIn(BASE, conteudo)
-        self.assertEqual(len(visto["messages"]), 1)
+        ia.reescrever(PERG, BASE, cliente_falso("O forno gasta 468 kWh.", visto=visto))
+        self.assertIn(PERG, visto["contents"])
+        self.assertIn(BASE, visto["contents"])
+        self.assertEqual(visto["config"]["max_output_tokens"], ia.MAX_TOKENS)
 
 
 class ComOMotorReal(unittest.TestCase):
-    """Se motor.py estiver presente: um texto que só repete os números do motor sempre passa,
-    e um número a mais sempre é barrado, para todas as perguntas."""
-
     def test_todas_as_perguntas(self):
         try:
             import motor

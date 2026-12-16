@@ -7,6 +7,7 @@ import os
 import re
 
 MODELO = os.environ.get("ECONOMIQ_MODELO", "gemini-2.5-flash")
+MAX_TOKENS = 450
 INTEIROS_LIVRES = 10
 
 SISTEMA = """Você é o assistente do Economiq, uma plataforma que ajuda donos de pequenos comércios a entender o consumo de energia elétrica. Sua tarefa é REESCREVER uma resposta que o sistema já calculou, em português do Brasil, com linguagem simples e acolhedora, como se explicasse a um comerciante sem conhecimento técnico.
@@ -80,6 +81,14 @@ def numeros_novos(base, texto):
 
 
 # ---------- reescrita ----------
+def _cortado(resp):
+    """True se o modelo parou por atingir o limite de tokens."""
+    try:
+        return str(resp.candidates[0].finish_reason).upper().endswith("MAX_TOKENS")
+    except Exception:
+        return False
+
+
 def _prompt(pergunta, base):
     return (f"<pergunta>{pergunta}</pergunta>\n\n<resposta_calculada>\n{base}\n</resposta_calculada>\n\n"
             "Reescreva a resposta calculada seguindo as regras.")
@@ -101,21 +110,20 @@ def reescrever(pergunta, resposta_base, cliente=None):
             cliente = genai.Client(api_key=chave)
         except Exception as e:
             return regras("IA indisponível (" + type(e).__name__ + ")")
+    config = {"system_instruction": SISTEMA, "max_output_tokens": MAX_TOKENS}
+    if "2.5-flash" in MODELO:
+        # sem isso, os tokens de "raciocínio" do modelo consomem o limite e o texto sai vazio ou cortado
+        config["thinking_config"] = {"thinking_budget": 0}
     try:
-        from google.genai import types
         resp = cliente.models.generate_content(
-            model=MODELO,
-            contents=_prompt(pergunta, resposta_base),
-            config=types.GenerateContentConfig(
-                system_instruction=SISTEMA,
-                max_output_tokens=450,
-            ),
-        )
+            model=MODELO, contents=_prompt(pergunta, resposta_base), config=config)
         texto = (resp.text or "").strip()
     except Exception as e:
         return regras("falha ao chamar a API (" + type(e).__name__ + ")")
     if not texto:
         return regras("resposta vazia")
+    if _cortado(resp):
+        return regras("texto cortado")
     novos = numeros_novos(resposta_base, texto)
     if novos:
         return regras("números fora do cálculo: " + ", ".join(novos))
